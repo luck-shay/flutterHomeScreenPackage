@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/sdui_section_config.dart';
 
 /// A section that renders a flexible grid of actions/icons.
@@ -18,22 +18,27 @@ class ActionGridSection extends StatelessWidget {
     // a customized delegate.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisSpacing = config.spacing;
-        final mainAxisSpacing = config.spacing;
+        final crossAxisSpacing = config.spacing.isFinite && config.spacing >= 0
+            ? config.spacing
+            : 0.0;
+        final mainAxisSpacing = crossAxisSpacing;
+        final crossAxisCount = config.crossAxisCount > 0
+            ? config.crossAxisCount
+            : 4;
 
         // Basic calculation to ensure squares if no height is provided.
         final itemWidth =
-            (constraints.maxWidth -
-                (crossAxisSpacing * (config.crossAxisCount - 1))) /
-            config.crossAxisCount;
-        final itemHeight = itemWidth * 1.25; // Default to taller items to accommodate text
+            (constraints.maxWidth - (crossAxisSpacing * (crossAxisCount - 1))) /
+            crossAxisCount;
+        final itemHeight =
+            itemWidth * 1.25; // Default to taller items to accommodate text
         final childAspectRatio = itemWidth / itemHeight;
 
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: config.crossAxisCount,
+            crossAxisCount: crossAxisCount,
             crossAxisSpacing: crossAxisSpacing,
             mainAxisSpacing: mainAxisSpacing,
             childAspectRatio: childAspectRatio,
@@ -45,7 +50,11 @@ class ActionGridSection extends StatelessWidget {
             if (index >= config.actions.length) {
               return const Center(child: CircularProgressIndicator());
             }
-            return config.actions[index].build(context);
+            try {
+              return config.actions[index].build(context);
+            } catch (_) {
+              return const SizedBox.shrink();
+            }
           },
         );
       },

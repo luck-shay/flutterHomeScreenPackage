@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/sdui_config.dart';
 import '../models/sdui_section_config.dart';
 import '../theme/sdui_theme_delegate.dart';
@@ -120,7 +120,7 @@ class SduiScreen extends StatelessWidget {
 
       // Fallback for an unknown section type.
       return const SizedBox.shrink();
-    } catch (e, _) {
+    } catch (e) {
       debugPrint('SduiScreen: Error building section ${sectionConfig.id}: $e');
       if (config.errorWidgetBuilder != null) {
         return config.errorWidgetBuilder!(context, e);

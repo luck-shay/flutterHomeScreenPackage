@@ -1,3 +1,10 @@
+## 0.7.0
+
+* **Resilient parsing:** Malformed root, section, item, banner, action-grid, and action values are validated with stable paths and scoped diagnostics.
+* **Lenient layouts:** Invalid nodes are skipped while valid siblings continue to render; strict parsing rejects malformed structures.
+* **Cache correctness:** Component results are not returned from hash-based cache state; registration invalidates cache state and cache is cleared explicitly.
+* **Widget boundaries:** Invalid grid dimensions and synchronous item-builder failures fall back safely without removing surrounding content.
+
 ## 0.6.1
 
 * **Fix (Docs):** Appended cache-busting query parameter (`?v=0.6.1`) to the `README.md` image tag to forcefully bypass GitHub CDN caching, allowing the updated Swiggy screenshot to securely propagate on pub.dev.

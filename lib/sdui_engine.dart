@@ -3,6 +3,7 @@ export 'src/core/item_config.dart';
 export 'src/core/component_registry.dart';
 export 'src/core/json_parser_utils.dart';
 export 'src/core/validation_result.dart';
+export 'src/core/exceptions.dart';
 export 'src/core/sdui_logger.dart';
 export 'src/core/sdui_action_handler.dart';
 export 'src/core/sdui_debug_overlay.dart';

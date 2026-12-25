@@ -76,36 +76,126 @@ class SduiConfig {
     SduiLogger.enableLogging = debugMode;
     SduiLogger.info('Initializing SDUI Engine parsing...');
 
+    final root = json;
+    if (!json.containsKey('version')) {
+      final issue = JsonValidationException(
+        'Missing root field: version',
+        path: 'version',
+        code: 'missing_version',
+        expected: 'integer',
+        actual: 'missing',
+      );
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          code: 'missing_version',
+          path: 'version',
+          expected: 'integer',
+          actual: 'missing',
+          recovery: 'fatal',
+        ),
+      );
+      throw issue;
+    }
     final version = JsonParserUtils.safeInt(
-      json['version'],
-      strict: strictMode,
+      root['version'],
+      strict: true,
       fieldName: 'version',
+      path: 'version',
+      validationResult: validationResult,
     );
     if (version != currentSupportedVersion) {
-      validationResult?.addError('Unsupported JSON config version $version');
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          code: 'unsupported_version',
+          path: 'version',
+          expected: '1',
+          actual: version == null ? 'null' : '$version',
+          recovery: 'fatal',
+        ),
+      );
       SduiLogger.error(
         'Unsupported JSON config version. Expected $currentSupportedVersion, but got $version.',
       );
       throw JsonValidationException(
         'Unsupported JSON config version. Expected $currentSupportedVersion, but got $version.',
+        path: 'version',
+        code: 'unsupported_version',
+        expected: '1',
+        actual: version == null ? 'null' : '$version',
       );
     }
 
     SduiLogger.info('Engine version validated correctly: $version');
 
-    final rawSections = json['sections'] as List<dynamic>? ?? [];
+    if (!json.containsKey('sections')) {
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          code: 'missing_sections',
+          path: 'sections',
+          expected: 'array',
+          actual: 'missing',
+          recovery: strictMode ? 'fatal' : 'empty_layout',
+        ),
+      );
+      if (strictMode) {
+        throw JsonValidationException(
+          'Missing root field: sections',
+          path: 'sections',
+          code: 'missing_sections',
+          expected: 'array',
+          actual: 'missing',
+        );
+      }
+      return SduiConfig(
+        sections: const [],
+        errorWidgetBuilder: errorWidgetBuilder,
+      );
+    }
+
+    final rawSections =
+        JsonParserUtils.asList(
+          json['sections'],
+          path: 'sections',
+          code: 'invalid_sections',
+          strict: strictMode,
+          validationResult: validationResult,
+        ) ??
+        const [];
     final List<SduiSectionConfig> parsedSections = [];
 
-    for (final rawSection in rawSections) {
-      final sectionMap = rawSection as Map<String, dynamic>;
-      final section = SectionRegistry.buildSection(
-        sectionMap,
-        componentRegistry,
-        customSectionBuilders: customSectionBuilders,
-        strictMode: strictMode,
+    for (var i = 0; i < rawSections.length; i++) {
+      final path = 'sections[$i]';
+      final sectionMap = JsonParserUtils.asObject(
+        rawSections[i],
+        path: path,
+        code: 'invalid_section',
+        strict: strictMode,
         validationResult: validationResult,
       );
-      parsedSections.add(section);
+      if (sectionMap == null) continue;
+      sectionMap['_sdui_path'] = path;
+      try {
+        final section = SectionRegistry.buildSection(
+          sectionMap,
+          componentRegistry,
+          customSectionBuilders: customSectionBuilders,
+          strictMode: strictMode,
+          validationResult: validationResult,
+          path: path,
+        );
+        if (section != null) parsedSections.add(section);
+      } on UnknownSectionException {
+        rethrow;
+      } on UnknownComponentException {
+        rethrow;
+      } on JsonValidationException {
+        rethrow;
+      } catch (_) {
+        rethrow;
+      }
     }
 
     SduiLogger.info('Successfully parsed ${parsedSections.length} sections.');

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:sdui_engine/sdui_engine.dart';
 
@@ -18,7 +18,9 @@ class SwiggySduiDemoApp extends StatelessWidget {
       theme: ThemeData(
         fontFamily: 'Inter', // Assuming a clean sans serif
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFC8019)),
-        scaffoldBackgroundColor: const Color(0xFFF0F2F5), // Light grey background like real app
+        scaffoldBackgroundColor: const Color(
+          0xFFF0F2F5,
+        ), // Light grey background like real app
         useMaterial3: true,
       ),
       home: const SwiggyHomeScreen(),
@@ -39,10 +41,9 @@ class ConsoleActionHandler implements SduiActionHandler {
     final msg =
         'Action Triggered: ${action.type.name} -> ${action.route ?? ""}';
     debugPrint(msg);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      duration: const Duration(seconds: 1),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), duration: const Duration(seconds: 1)),
+    );
   }
 }
 
@@ -116,9 +117,16 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                       ),
                       Icon(Icons.search, color: Colors.grey.shade600),
                       const SizedBox(width: 12),
-                      Container(height: 24, width: 1, color: Colors.grey.shade300),
+                      Container(
+                        height: 24,
+                        width: 1,
+                        color: Colors.grey.shade300,
+                      ),
                       const SizedBox(width: 12),
-                      Icon(Icons.mic_none, color: Theme.of(context).primaryColor),
+                      Icon(
+                        Icons.mic_none,
+                        color: Theme.of(context).primaryColor,
+                      ),
                     ],
                   ),
                 ),
@@ -142,7 +150,9 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
           builder: (context) {
             return GestureDetector(
               onTap: action != null
-                  ? () => SduiActionHandlerProvider.of(context)?.onAction(context, action)
+                  ? () => SduiActionHandlerProvider.of(
+                      context,
+                    )?.onAction(context, action)
                   : null,
               child: Container(
                 clipBehavior: Clip.antiAlias,
@@ -207,7 +217,9 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
           builder: (context) {
             return GestureDetector(
               onTap: action != null
-                  ? () => SduiActionHandlerProvider.of(context)?.onAction(context, action)
+                  ? () => SduiActionHandlerProvider.of(
+                      context,
+                    )?.onAction(context, action)
                   : null,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -231,8 +243,11 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                         'https://api.dicebear.com/7.x/icons/png?seed=${json['icon']}&backgroundColor=transparent',
                         width: 36,
                         height: 36,
-                        errorBuilder: (ctx, err, stack) =>
-                            Icon(Icons.fastfood, color: Theme.of(context).primaryColor, size: 28),
+                        errorBuilder: (ctx, err, stack) => Icon(
+                          Icons.fastfood,
+                          color: Theme.of(context).primaryColor,
+                          size: 28,
+                        ),
                       ),
                     ),
                   ),
@@ -267,7 +282,9 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
           builder: (context) {
             return InkWell(
               onTap: action != null
-                  ? () => SduiActionHandlerProvider.of(context)?.onAction(context, action)
+                  ? () => SduiActionHandlerProvider.of(
+                      context,
+                    )?.onAction(context, action)
                   : null,
               borderRadius: BorderRadius.circular(16),
               child: Container(
@@ -316,7 +333,12 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                                 end: Alignment.bottomCenter,
                               ),
                             ),
-                            padding: const EdgeInsets.only(top: 20, bottom: 8, left: 12, right: 12),
+                            padding: const EdgeInsets.only(
+                              top: 20,
+                              bottom: 8,
+                              left: 12,
+                              right: 12,
+                            ),
                             child: const Text(
                               "ITEMS AT ₹99",
                               style: TextStyle(
@@ -337,7 +359,11 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                               color: Colors.white,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.favorite_border, size: 18, color: Colors.grey),
+                            child: const Icon(
+                              Icons.favorite_border,
+                              size: 18,
+                              color: Colors.grey,
+                            ),
                           ),
                         ),
                       ],
@@ -383,7 +409,13 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Text("•", style: TextStyle(color: Colors.grey, fontSize: 16)),
+                                const Text(
+                                  "•",
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 16,
+                                  ),
+                                ),
                                 const SizedBox(width: 8),
                                 Text(
                                   json['time'] ?? '',
@@ -415,7 +447,10 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                             ),
                             const SizedBox(height: 12),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.blue.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(8),
@@ -423,7 +458,11 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.local_offer, size: 14, color: Colors.blue),
+                                  Icon(
+                                    Icons.local_offer,
+                                    size: 14,
+                                    color: Colors.blue,
+                                  ),
                                   SizedBox(width: 4),
                                   Text(
                                     "FREE DELIVERY",
@@ -432,10 +471,10 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                                       fontWeight: FontWeight.w800,
                                       fontSize: 10,
                                     ),
-                                  )
+                                  ),
                                 ],
                               ),
-                            )
+                            ),
                           ],
                         ),
                       ),
@@ -477,7 +516,8 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                           children: [
                             Text(
                               json['title'] ?? '',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 18,
                                     letterSpacing: -0.5,
@@ -493,7 +533,8 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                             json['subtitle'],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
                                   color: Colors.grey.shade600,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -509,13 +550,17 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                       color: Colors.grey.shade200,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.person, color: Colors.grey.shade600, size: 20),
-                  )
+                    child: Icon(
+                      Icons.person,
+                      color: Colors.grey.shade600,
+                      size: 20,
+                    ),
+                  ),
                 ],
               );
             },
           );
-        }
+        },
       },
       debugMode: true,
       strictMode: false,
@@ -540,14 +585,35 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
         type: BottomNavigationBarType.fixed,
         selectedItemColor: Colors.black87,
         unselectedItemColor: Colors.grey.shade500,
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+        selectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 12,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Swiggy'),
-          BottomNavigationBarItem(icon: Icon(Icons.fastfood_outlined), label: 'Food'),
-          BottomNavigationBarItem(icon: Icon(Icons.shopping_basket_outlined), label: 'Instamart'),
-          BottomNavigationBarItem(icon: Icon(Icons.restaurant_outlined), label: 'Dineout'),
-          BottomNavigationBarItem(icon: Icon(Icons.delivery_dining_outlined), label: 'Genie'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_filled),
+            label: 'Swiggy',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.fastfood_outlined),
+            label: 'Food',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.shopping_basket_outlined),
+            label: 'Instamart',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.restaurant_outlined),
+            label: 'Dineout',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.delivery_dining_outlined),
+            label: 'Genie',
+          ),
         ],
       ),
       body: SafeArea(
@@ -557,7 +623,9 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             } else if (snapshot.hasError) {
-              return Center(child: Text('Failed to load UI: ${snapshot.error}'));
+              return Center(
+                child: Text('Failed to load UI: ${snapshot.error}'),
+              );
             } else if (snapshot.hasData) {
               // Standard SDUI drop in
               return Container(
@@ -566,7 +634,10 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
                   config: snapshot.data!,
                   actionHandler: _actionHandler,
                   themeDelegate: SduiThemeDelegate(
-                    screenPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                    screenPadding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 12.0,
+                    ),
                     cardBorderRadius: BorderRadius.circular(16),
                   ),
                 ),

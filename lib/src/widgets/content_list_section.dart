@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/sdui_section_config.dart';
 
 /// A section that renders a list of content cards either vertically or horizontally.
@@ -60,7 +60,15 @@ class ContentListSection extends StatelessWidget {
               if (index == config.items.length) {
                 return _buildLoadingIndicator();
               }
-              return config.items[index].build(context);
+              try {
+                try {
+                  return config.items[index].build(context);
+                } catch (_) {
+                  return const SizedBox.shrink();
+                }
+              } catch (_) {
+                return const SizedBox.shrink();
+              }
             },
           ),
         ),

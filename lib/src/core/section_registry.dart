@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import '../models/sdui_section_config.dart';
 import 'component_registry.dart';
 import 'exceptions.dart';
@@ -56,20 +55,50 @@ class SectionRegistry {
   static bool hasSection(String type) => _builders.containsKey(type);
 
   /// Builds a section given raw JSON.
-  static SduiSectionConfig buildSection(
+  static SduiSectionConfig? buildSection(
     Map<String, dynamic> json,
     ComponentRegistry? registry, {
     Map<String, SectionBuilder>? customSectionBuilders,
     bool strictMode = false,
     ValidationResult? validationResult,
+    String path = 'sections',
   }) {
-    final type = JsonParserUtils.safeString(json['type']);
+    final type = JsonParserUtils.safeString(
+      json['type'],
+      strict: false,
+      fieldName: 'type',
+      path: '$path.type',
+      validationResult: validationResult,
+    );
 
     if (type == null) {
       SduiLogger.error(
         'Section JSON is structurally invalid (missing "type" string).',
       );
-      throw JsonValidationException('Section JSON missing "type" key.');
+      if (strictMode) {
+        throw JsonValidationException(
+          'Section JSON missing "type" key.',
+          path: '$path.type',
+          code: 'invalid_section_type',
+          expected: 'string',
+          actual: json.containsKey('type')
+              ? JsonParserUtils.kindOf(json['type'])
+              : 'missing',
+        );
+      }
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          code: 'invalid_section_type',
+          path: '$path.type',
+          expected: 'string',
+          actual: json.containsKey('type')
+              ? JsonParserUtils.kindOf(json['type'])
+              : 'missing',
+          recovery: 'skipped_node',
+        ),
+      );
+      return null;
     }
 
     if (type == 'custom') {
@@ -78,13 +107,15 @@ class SectionRegistry {
       );
     }
 
-    if (customSectionBuilders != null && customSectionBuilders.containsKey(type)) {
+    if (customSectionBuilders != null &&
+        customSectionBuilders.containsKey(type)) {
       SduiLogger.info('Parsing custom application section layout > $type');
       return customSectionBuilders[type]!(
         json,
         registry,
         strictMode: strictMode,
         validationResult: validationResult,
+        // Custom builders use their own existing signature.
       );
     }
 
@@ -103,11 +134,17 @@ class SectionRegistry {
       );
       if (strictMode) throw UnknownSectionException(type);
 
-      // Fallback
-      return CustomSectionConfig(
-        id: 'unknown_$type',
-        builder: (context) => Container(),
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.warning,
+          code: 'unknown_section_type',
+          path: '$path.type',
+          expected: 'registered_section_type',
+          actual: type,
+          recovery: 'skipped_node',
+        ),
       );
+      return null;
     }
   }
 }

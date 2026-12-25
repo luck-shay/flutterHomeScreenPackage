@@ -20,8 +20,18 @@ class UnknownComponentException implements Exception {
 
 class JsonValidationException implements Exception {
   final String message;
+  final String? path;
+  final String? code;
+  final String? expected;
+  final String? actual;
 
-  JsonValidationException(this.message);
+  JsonValidationException(
+    this.message, {
+    this.path,
+    this.code,
+    this.expected,
+    this.actual,
+  });
 
   @override
   String toString() => 'JsonValidationException: $message';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A delegate that provides styling and spacing parameters for the Home Screen components.
 /// If not provided, the components will fall back to the generic `Theme.of(context)` properties.

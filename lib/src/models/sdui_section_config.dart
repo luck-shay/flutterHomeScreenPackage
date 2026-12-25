@@ -3,6 +3,7 @@ import '../core/component_registry.dart';
 import '../core/item_config.dart';
 import '../core/json_parser_utils.dart';
 import '../core/validation_result.dart';
+import '../core/exceptions.dart';
 
 /// The abstract base class that all section configurations must extend.
 abstract class SduiSectionConfig {
@@ -79,6 +80,7 @@ class ContentListSectionConfig extends SduiSectionConfig {
     bool strictMode = false,
     ValidationResult? validationResult,
   }) {
+    final path = json['_sdui_path'] as String? ?? 'sections';
     if (registry == null) {
       throw ArgumentError(
         'ComponentRegistry is required to parse ContentListSectionConfig items from JSON.',
@@ -89,21 +91,71 @@ class ContentListSectionConfig extends SduiSectionConfig {
       json['layoutType'],
       strict: strictMode,
       fieldName: 'layoutType',
+      path: '$path.layoutType',
+      validationResult: validationResult,
     );
-    final layoutType = typeStr == 'horizontal'
-        ? ListLayoutType.horizontal
-        : ListLayoutType.vertical;
+    final layoutType = switch (typeStr) {
+      'horizontal' => ListLayoutType.horizontal,
+      'vertical' => ListLayoutType.vertical,
+      null => ListLayoutType.vertical,
+      _ => () {
+        validationResult?.addIssue(
+          ValidationIssue(
+            severity: ValidationSeverity.error,
+            code: 'invalid_layout_enum',
+            path: '$path.layoutType',
+            expected: 'horizontal|vertical',
+            actual: typeStr,
+            recovery: strictMode ? 'fatal' : 'defaulted',
+          ),
+        );
+        if (strictMode) {
+          throw JsonValidationException(
+            'Invalid layoutType at $path.layoutType',
+            path: '$path.layoutType',
+            code: 'invalid_layout_enum',
+            expected: 'horizontal|vertical',
+            actual: typeStr,
+          );
+        }
+        return ListLayoutType.vertical;
+      }(),
+    };
 
-    final rawItems = json['items'] as List<dynamic>? ?? [];
-    final parsedItems = rawItems
-        .map(
-          (item) => registry.buildComponent(
-            item as Map<String, dynamic>? ?? {},
+    final rawItems =
+        JsonParserUtils.asList(
+          json['items'],
+          path: '$path.items',
+          code: 'invalid_items',
+          strict: strictMode,
+          validationResult: validationResult,
+        ) ??
+        const [];
+    final parsedItems = <ItemConfig>[];
+    for (var i = 0; i < rawItems.length; i++) {
+      final itemPath = '$path.items[$i]';
+      final item = JsonParserUtils.asObject(
+        rawItems[i],
+        path: itemPath,
+        code: 'invalid_item',
+        strict: strictMode,
+        validationResult: validationResult,
+      );
+      if (item == null) continue;
+      try {
+        parsedItems.add(
+          registry.buildComponent(
+            item,
             strictMode: strictMode,
             validationResult: validationResult,
           ),
-        )
-        .toList();
+        );
+      } on JsonValidationException {
+        rethrow;
+      } on UnknownComponentException {
+        rethrow;
+      }
+    }
 
     return ContentListSectionConfig(
       id: JsonParserUtils.safeString(
@@ -120,20 +172,20 @@ class ContentListSectionConfig extends SduiSectionConfig {
           '',
       items: parsedItems,
       layoutType: layoutType,
-      itemSpacing:
-          JsonParserUtils.safeDouble(
-            json['itemSpacing'],
-            strict: strictMode,
-            fieldName: 'itemSpacing',
-          ) ??
-          16.0,
-      horizontalHeight:
-          JsonParserUtils.safeDouble(
-            json['horizontalHeight'],
-            strict: strictMode,
-            fieldName: 'horizontalHeight',
-          ) ??
-          200.0,
+      itemSpacing: JsonParserUtils.finiteDouble(
+        json['itemSpacing'],
+        path: '$path.itemSpacing',
+        strict: strictMode,
+        defaultValue: 16.0,
+        validationResult: validationResult,
+      )!,
+      horizontalHeight: JsonParserUtils.finiteDouble(
+        json['horizontalHeight'],
+        path: '$path.horizontalHeight',
+        strict: strictMode,
+        defaultValue: 200.0,
+        validationResult: validationResult,
+      ),
       hasMore:
           JsonParserUtils.safeBool(
             json['hasMore'],
@@ -187,23 +239,43 @@ class ActionGridSectionConfig extends SduiSectionConfig {
     ComponentRegistry? registry,
     bool strictMode = false,
     ValidationResult? validationResult,
+    String path = 'sections',
   }) {
+    final resolvedPath = json['_sdui_path'] as String? ?? path;
     if (registry == null) {
       throw ArgumentError(
         'ComponentRegistry is required to parse ActionGridSectionConfig actions from JSON.',
       );
     }
 
-    final rawActions = json['actions'] as List<dynamic>? ?? [];
-    final parsedActions = rawActions
-        .map(
-          (item) => registry.buildComponent(
-            item as Map<String, dynamic>? ?? {},
-            strictMode: strictMode,
-            validationResult: validationResult,
-          ),
-        )
-        .toList();
+    final rawActions =
+        JsonParserUtils.asList(
+          json['actions'],
+          path: '$resolvedPath.actions',
+          code: 'invalid_actions',
+          strict: strictMode,
+          validationResult: validationResult,
+        ) ??
+        const [];
+    final parsedActions = <ItemConfig>[];
+    for (var i = 0; i < rawActions.length; i++) {
+      final itemPath = '$resolvedPath.actions[$i]';
+      final item = JsonParserUtils.asObject(
+        rawActions[i],
+        path: itemPath,
+        code: 'invalid_action_item',
+        strict: strictMode,
+        validationResult: validationResult,
+      );
+      if (item == null) continue;
+      parsedActions.add(
+        registry.buildComponent(
+          item,
+          strictMode: strictMode,
+          validationResult: validationResult,
+        ),
+      );
+    }
 
     return ActionGridSectionConfig(
       id: JsonParserUtils.safeString(
@@ -212,20 +284,19 @@ class ActionGridSectionConfig extends SduiSectionConfig {
         fieldName: 'id',
       ),
       actions: parsedActions,
-      crossAxisCount:
-          JsonParserUtils.safeInt(
-            json['crossAxisCount'],
-            strict: strictMode,
-            fieldName: 'crossAxisCount',
-          ) ??
-          4,
-      spacing:
-          JsonParserUtils.safeDouble(
-            json['spacing'],
-            strict: strictMode,
-            fieldName: 'spacing',
-          ) ??
-          16.0,
+      crossAxisCount: JsonParserUtils.positiveInt(
+        json['crossAxisCount'],
+        path: '$resolvedPath.crossAxisCount',
+        strict: strictMode,
+        validationResult: validationResult,
+      )!,
+      spacing: JsonParserUtils.finiteDouble(
+        json['spacing'],
+        path: '$resolvedPath.spacing',
+        strict: strictMode,
+        defaultValue: 16.0,
+        validationResult: validationResult,
+      )!,
       hasMore:
           JsonParserUtils.safeBool(
             json['hasMore'],
@@ -280,7 +351,9 @@ class BannerSectionConfig extends SduiSectionConfig {
     ComponentRegistry? registry,
     bool strictMode = false,
     ValidationResult? validationResult,
+    String path = 'sections',
   }) {
+    final resolvedPath = json['_sdui_path'] as String? ?? path;
     if (registry == null) {
       throw ArgumentError(
         'ComponentRegistry is required to parse BannerSectionConfig banners from JSON.',
@@ -291,21 +364,65 @@ class BannerSectionConfig extends SduiSectionConfig {
       json['layoutType'],
       strict: strictMode,
       fieldName: 'layoutType',
+      path: '$resolvedPath.layoutType',
+      validationResult: validationResult,
     );
-    final layoutType = typeStr == 'carousel'
-        ? BannerLayoutType.carousel
-        : BannerLayoutType.standard;
-
-    final rawBanners = json['banners'] as List<dynamic>? ?? [];
-    final parsedBanners = rawBanners
-        .map(
-          (item) => registry.buildComponent(
-            item as Map<String, dynamic>? ?? {},
-            strictMode: strictMode,
-            validationResult: validationResult,
+    final layoutType = switch (typeStr) {
+      'carousel' => BannerLayoutType.carousel,
+      'standard' => BannerLayoutType.standard,
+      null => BannerLayoutType.standard,
+      _ => () {
+        validationResult?.addIssue(
+          ValidationIssue(
+            severity: ValidationSeverity.error,
+            code: 'invalid_layout_enum',
+            path: '$resolvedPath.layoutType',
+            expected: 'standard|carousel',
+            actual: typeStr,
+            recovery: strictMode ? 'fatal' : 'defaulted',
           ),
-        )
-        .toList();
+        );
+        if (strictMode) {
+          throw JsonValidationException(
+            'Invalid layoutType at $resolvedPath.layoutType',
+            path: '$resolvedPath.layoutType',
+            code: 'invalid_layout_enum',
+            expected: 'standard|carousel',
+            actual: typeStr,
+          );
+        }
+        return BannerLayoutType.standard;
+      }(),
+    };
+
+    final rawBanners =
+        JsonParserUtils.asList(
+          json['banners'],
+          path: '$resolvedPath.banners',
+          code: 'invalid_banners',
+          strict: strictMode,
+          validationResult: validationResult,
+        ) ??
+        const [];
+    final parsedBanners = <ItemConfig>[];
+    for (var i = 0; i < rawBanners.length; i++) {
+      final itemPath = '$resolvedPath.banners[$i]';
+      final item = JsonParserUtils.asObject(
+        rawBanners[i],
+        path: itemPath,
+        code: 'invalid_banner',
+        strict: strictMode,
+        validationResult: validationResult,
+      );
+      if (item == null) continue;
+      parsedBanners.add(
+        registry.buildComponent(
+          item,
+          strictMode: strictMode,
+          validationResult: validationResult,
+        ),
+      );
+    }
 
     return BannerSectionConfig(
       id: JsonParserUtils.safeString(

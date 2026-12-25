@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'item_config.dart';
 import 'sdui_debug_overlay.dart';
 import 'validation_result.dart';
@@ -28,7 +27,10 @@ class ComponentRegistry {
   /// Register a factory builder for a specific string type identifier.
   void register(String type, ComponentBuilder builder) {
     _builders[type] = builder;
+    clearCache();
   }
+
+  void clearCache() => _cache.clear();
 
   /// Proactively check if a component mapping exists.
   bool hasComponent(String type) => _builders.containsKey(type);
@@ -48,9 +50,28 @@ class ComponentRegistry {
       SduiLogger.error(
         'Component mapped to registry missing "type" key constraints.',
       );
-      validationResult?.addError('Component JSON missing "type" key.');
+      validationResult?.addIssue(
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          code: 'invalid_component_type',
+          path: 'component.type',
+          expected: 'string',
+          actual: json.containsKey('type')
+              ? JsonParserUtils.kindOf(json['type'])
+              : 'missing',
+          recovery: 'skipped_node',
+        ),
+      );
       if (strictMode) {
-        throw JsonValidationException('Component JSON missing "type" key.');
+        throw JsonValidationException(
+          'Component JSON missing "type" key.',
+          path: 'component.type',
+          code: 'invalid_component_type',
+          expected: 'string',
+          actual: json.containsKey('type')
+              ? JsonParserUtils.kindOf(json['type'])
+              : 'missing',
+        );
       }
       return WidgetItemConfig(
         widget: const SduiDebugOverlay(
@@ -58,19 +79,6 @@ class ComponentRegistry {
           errorReason: 'Missing "type" key in JSON payload.',
         ),
       );
-    }
-
-    // Try caching for highly identical JSON nodes.
-    // If the node has an ID it's explicitly identifiable.
-    final id = JsonParserUtils.safeString(json['id']);
-    int? cacheKey;
-    if (id != null) {
-      // Create a deterministic hash from the JSON string.
-      cacheKey = jsonEncode(json).hashCode;
-      if (_cache.containsKey(cacheKey)) {
-        SduiLogger.info('Cache hit for component type: $type (id: $id)');
-        return _cache[cacheKey]!;
-      }
     }
 
     ItemConfig result;
@@ -103,9 +111,6 @@ class ComponentRegistry {
       );
     }
 
-    if (cacheKey != null) {
-      _cache[cacheKey] = result;
-    }
     return result;
   }
 }
