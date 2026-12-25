@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 import '../models/sdui_config.dart';
 import '../models/sdui_section_config.dart';
 import '../theme/sdui_theme_delegate.dart';

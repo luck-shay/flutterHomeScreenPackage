@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sdui_engine/sdui_engine.dart';
 
@@ -173,23 +175,27 @@ void main() {
 
     test('Lenient mixed fixture skips invalid nodes and keeps siblings', () {
       final validation = ValidationResult();
-      final parsed = SduiConfig.fromJson({
-        'version': 1,
-        'sections': [
-          {'type': 'header', 'id': 'welcome', 'title': 'Welcome'},
-          42,
-          {
-            'type': 'content_list',
-            'id': 'offers',
-            'items': [
-              {'type': 'string_item', 'text': 'Offer A'},
-              null,
-              {'type': 'string_item', 'text': 'Offer B'},
-            ],
-          },
-          {'type': 'divider', 'id': 'footer'},
-        ],
-      }, componentRegistry: registry, validationResult: validation);
+      final parsed = SduiConfig.fromJson(
+        {
+          'version': 1,
+          'sections': [
+            {'type': 'header', 'id': 'welcome', 'title': 'Welcome'},
+            42,
+            {
+              'type': 'content_list',
+              'id': 'offers',
+              'items': [
+                {'type': 'string_item', 'text': 'Offer A'},
+                null,
+                {'type': 'string_item', 'text': 'Offer B'},
+              ],
+            },
+            {'type': 'divider', 'id': 'footer'},
+          ],
+        },
+        componentRegistry: registry,
+        validationResult: validation,
+      );
 
       expect(parsed.sections.length, 3);
       expect((parsed.sections[1] as ContentListSectionConfig).items.length, 2);
@@ -201,44 +207,50 @@ void main() {
 
     test('Strict mixed fixture rejects the first malformed section', () {
       expect(
-        () => SduiConfig.fromJson({
-          'version': 1,
-          'sections': [
-            {'type': 'header', 'title': 'Welcome'},
-            42,
-          ],
-        }, componentRegistry: registry, strictMode: true),
-        throwsA(isA<JsonValidationException>().having(
-          (error) => error.path,
-          'path',
-          'sections[1]',
-        )),
-      );
-    });
-
-    test('Invalid grid dimensions are strict-rejected or lenient-defaulted', () {
-      final strict = {
-        'version': 1,
-        'sections': [
-          {'type': 'action_grid', 'crossAxisCount': 0, 'spacing': -2},
-        ],
-      };
-      expect(
         () => SduiConfig.fromJson(
-          strict,
+          {
+            'version': 1,
+            'sections': [
+              {'type': 'header', 'title': 'Welcome'},
+              42,
+            ],
+          },
           componentRegistry: registry,
           strictMode: true,
         ),
-        throwsA(isA<JsonValidationException>()),
+        throwsA(
+          isA<JsonValidationException>().having(
+            (error) => error.path,
+            'path',
+            'sections[1]',
+          ),
+        ),
       );
-
-      final parsed = SduiConfig.fromJson(
-        strict,
-        componentRegistry: registry,
-      );
-      final grid = parsed.sections.single as ActionGridSectionConfig;
-      expect(grid.crossAxisCount, 4);
-      expect(grid.spacing, 16.0);
     });
+
+    test(
+      'Invalid grid dimensions are strict-rejected or lenient-defaulted',
+      () {
+        final strict = {
+          'version': 1,
+          'sections': [
+            {'type': 'action_grid', 'crossAxisCount': 0, 'spacing': -2},
+          ],
+        };
+        expect(
+          () => SduiConfig.fromJson(
+            strict,
+            componentRegistry: registry,
+            strictMode: true,
+          ),
+          throwsA(isA<JsonValidationException>()),
+        );
+
+        final parsed = SduiConfig.fromJson(strict, componentRegistry: registry);
+        final grid = parsed.sections.single as ActionGridSectionConfig;
+        expect(grid.crossAxisCount, 4);
+        expect(grid.spacing, 16.0);
+      },
+    );
   });
 }

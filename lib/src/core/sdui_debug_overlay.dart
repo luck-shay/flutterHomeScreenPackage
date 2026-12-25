@@ -1,4 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:flutter/material.dart';
 
 /// A developer experience utility that visibly highlights missing or broken
 /// components instead of throwing a blank or generic text screen.
