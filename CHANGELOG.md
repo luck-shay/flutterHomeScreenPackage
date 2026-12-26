@@ -1,3 +1,9 @@
+## 0.7.1
+
+* Removed the redundant `material_ui` dependency and use Flutter's Material imports.
+* Fixed formatting that caused the 0.7.0 quality workflow to stop before analysis and tests.
+* Updated the README and developer guide to match the current parser behavior and public APIs; added a malformed-layout diagnostics demo.
+
 ## 0.7.0
 
 * **Resilient parsing:** Malformed root, section, item, banner, action-grid, and action values are validated with stable paths and scoped diagnostics.

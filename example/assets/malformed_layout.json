@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "sections": [
+    {
+      "type": "header",
+      "id": "recovery_header",
+      "title": "Healthy sections survive",
+      "subtitle": "This layout intentionally contains malformed nodes."
+    },
+    42,
+    {
+      "type": "content_list",
+      "id": "recovery_items",
+      "title": "Offers that still render",
+      "items": [
+        {"type": "resilience_card", "id": "offer-a", "title": "Offer A"},
+        null,
+        {"type": "resilience_card", "id": "offer-b", "title": "Offer B"}
+      ]
+    },
+    {"type": "divider", "id": "recovery_footer"}
+  ]
+}

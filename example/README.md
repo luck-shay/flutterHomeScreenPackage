@@ -1,16 +1,14 @@
-# example
+# sdui_engine example
 
-A new Flutter project.
+This app demonstrates a version-1 JSON layout rendered with `sdui_engine`, custom section and component builders, action delegation, and lenient recovery.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+Open the **Resilience** tab to load `assets/malformed_layout.json`. The layout includes an invalid section and a null list item; the diagnostics panel displays their paths while valid sections and item cards continue to render.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The standard home demo is defined by `assets/swiggy_home.json`. Update the component registry in `lib/main.dart` when adding new item types.

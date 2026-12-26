@@ -616,39 +616,155 @@ class _SwiggyHomeScreenState extends State<SwiggyHomeScreen> {
             icon: Icon(Icons.delivery_dining_outlined),
             label: 'Genie',
           ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.health_and_safety_outlined),
+            label: 'Resilience',
+          ),
         ],
       ),
       body: SafeArea(
-        child: FutureBuilder<SduiConfig>(
-          future: _configFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            } else if (snapshot.hasError) {
-              return Center(
-                child: Text('Failed to load UI: ${snapshot.error}'),
-              );
-            } else if (snapshot.hasData) {
-              // Standard SDUI drop in
-              return Container(
-                color: Colors.white,
-                child: SduiScreen(
-                  config: snapshot.data!,
-                  actionHandler: _actionHandler,
-                  themeDelegate: SduiThemeDelegate(
-                    screenPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 12.0,
-                    ),
-                    cardBorderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              );
-            }
-            return const Center(child: Text('No Configuration found.'));
-          },
-        ),
+        child: _currentIndex == 5
+            ? const ResilienceDemoScreen()
+            : FutureBuilder<SduiConfig>(
+                future: _configFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return Center(
+                      child: Text('Failed to load UI: ${snapshot.error}'),
+                    );
+                  } else if (snapshot.hasData) {
+                    return Container(
+                      color: Colors.white,
+                      child: SduiScreen(
+                        config: snapshot.data!,
+                        actionHandler: _actionHandler,
+                        themeDelegate: SduiThemeDelegate(
+                          screenPadding: const EdgeInsets.symmetric(
+                            horizontal: 16.0,
+                            vertical: 12.0,
+                          ),
+                          cardBorderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    );
+                  }
+                  return const Center(child: Text('No Configuration found.'));
+                },
+              ),
       ),
     );
   }
+}
+
+class ResilienceDemoScreen extends StatefulWidget {
+  const ResilienceDemoScreen({super.key});
+
+  @override
+  State<ResilienceDemoScreen> createState() => _ResilienceDemoScreenState();
+}
+
+class _ResilienceDemoScreenState extends State<ResilienceDemoScreen> {
+  late final Future<_ResilienceDemoLayout> _layout;
+
+  @override
+  void initState() {
+    super.initState();
+    _layout = _loadLayout();
+  }
+
+  Future<_ResilienceDemoLayout> _loadLayout() async {
+    final source = await rootBundle.loadString('assets/malformed_layout.json');
+    final payload = jsonDecode(source) as Map<String, dynamic>;
+    final registry = ComponentRegistry()
+      ..register(
+        'resilience_card',
+        (json) => WidgetItemConfig(
+          id: json['id'] as String?,
+          widget: Builder(
+            builder: (context) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  json['title'] as String? ?? 'Offer',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    final diagnostics = ValidationResult();
+    final config = await SduiConfig.fromJsonAsync(
+      payload,
+      componentRegistry: registry,
+      strictMode: false,
+      validationResult: diagnostics,
+    );
+    return _ResilienceDemoLayout(config, diagnostics);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_ResilienceDemoLayout>(
+      future: _layout,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text('Failed to parse demo: ${snapshot.error}'));
+        }
+        final data = snapshot.data!;
+        return Column(
+          children: [
+            Card(
+              margin: const EdgeInsets.all(12),
+              color: Colors.amber.shade50,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lenient recovery diagnostics',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Invalid nodes are skipped; valid sections and cards remain below.',
+                    ),
+                    const SizedBox(height: 8),
+                    for (final issue in data.validation.issues)
+                      Text(
+                        '${issue.path} — ${issue.code} '
+                        '(expected ${issue.expected}, got ${issue.actual})',
+                        key: ValueKey(issue.path),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: SduiScreen(
+                config: data.config,
+                themeDelegate: const SduiThemeDelegate(
+                  screenPadding: EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ResilienceDemoLayout {
+  final SduiConfig config;
+  final ValidationResult validation;
+
+  const _ResilienceDemoLayout(this.config, this.validation);
 }

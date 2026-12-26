@@ -1,190 +1,163 @@
-# Modular Home Screen - Comprehensive Developer Guide
+# sdui_engine developer guide
 
-This document is the ultimate reference guide for the `sdui_engine` Flutter package. It explains its exact purpose, its internal architecture, all of its capabilities, and exactly how to implement every single feature.
+This guide documents the version-1 layout format and the parsing and rendering behavior available in `sdui_engine` 0.7.1.
 
----
+## Install and render
 
-## 1. What does it do?
+Add the package to `pubspec.yaml`:
 
-Building home screens and dashboards in Flutter usually results in massive, heavily nested widget trees containing a mix of `ListViews`, `GridViews`, and `Column`s. Eventually, developers run into scrolling issues, performance bottlenecks, and nightmare-level code maintenance when trying to implement things like "sticky headers" or "horizontal scrolling rows inside vertical lists".
-
-The `sdui_engine` package solves this. **It provides a completely declarative, configuration-driven layout engine.** Instead of building widgets, developers pass a single `SduiConfig` object containing a list of `SduiSectionConfig` data models. The engine automatically translates this configuration into a highly performant, unified `CustomScrollView` utilizing Flutter's powerful `Sliver` architecture.
-
----
-
-## 2. How is it built? (Internal Architecture)
-
-The package relies on three core pillars: **Declarative Configuration**, **Sliver Rendering**, and **Theming Delegates**.
-
-### The Configuration Pipeline
-At the root of the package is:
-- **`SduiConfig`**: The root model holding the global layout properties (like the `AppBar` and screen background color). It accepts a `List<SduiSectionConfig>`.
-- **`SduiSectionConfig`**: An abstract base class defining parameters common to all sections (like `spacingBelow`).
-
-When you pass a layout config like `BannerSectionConfig(banners: [...])`, the engine doesn't just nest a widget. It passes this data model through to the orchestrator.
-
-### The Render Orchestrator (`SduiScreen`)
-`SduiScreen` is the heart of the library. Internally, it is built exactly like this:
-```dart
-CustomScrollView(
-  slivers: [
-    if (config.appBar != null) config.appBar!,
-    SliverPadding(
-      padding: theme.screenPadding,
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-              final sectionConfig = config.sections[index];
-              return _buildSection(context, sectionConfig); // Dynamically routes to the right renderer
-          }
-        ),
-      ),
-    ),
-  ],
-)
-```
-The `_buildSection` method acts as a router. If it sees an `ActionGridSectionConfig`, it returns an `ActionGridSection` widget. 
-
-### Why Slivers?
-Because slivers render directly into the view port lazy-loading mechanics, this package achieves **60 FPS/120 FPS natively**, no matter how complicated the internal grids or horizontal lists get. It flawlessly bridges the gap between horizontal scrolling and vertical scrolling bounds within the same unified context.
-
----
-
-## 3. All Capabilities & How to Use Them
-
-To start using the library, your root widget will always be:
-
-```dart
-SduiScreen(
-  config: SduiConfig(
-     appBar: SliverAppBar(title: Text('My App')),
-     sections: [
-        // ... Your sections go here
-     ]
-  ),
-  themeDelegate: SduiThemeDelegate(
-     // Global spacing and styling overrides go here
-  ),
-)
+```yaml
+dependencies:
+  sdui_engine: ^0.7.1
 ```
 
-Below is every section type you can put inside the `sections` list, what it does, and how to use it.
+Create a `ComponentRegistry` for the component types owned by your app, parse a version-1 payload into `SduiConfig`, and render it with `SduiScreen`:
 
-### A. `HeaderSectionConfig`
-**What it does:** Renders a large greeting or title text, a subtitle, and an optional trailing widget (like a user profile picture or settings icon).
-**Capabilities:** Fully responsive text dynamically aligned to the edges.
 ```dart
-HeaderSectionConfig(
-  title: 'Good Morning, Lakshay!',
-  subtitle: 'Here is your daily overview.',
-  trailingWidget: CircleAvatar(backgroundImage: NetworkImage('...')),
-  spacingBelow: 24.0, // Override global spacing
-)
-```
-
-### B. `BannerSectionConfig`
-**What it does:** Renders promotional imagery or hero containers. 
-**Capabilities:** It supports two distinct layout types:
-- `BannerLayoutType.standard`: Stacks the provided banners vertically in a standard column.
-- `BannerLayoutType.carousel`: Wraps the banners in an auto-playing horizontal PageView slider!
-```dart
-BannerSectionConfig(
-  layoutType: BannerLayoutType.carousel,
-  autoPlay: true,
-  banners: [
-    Image.asset('promo1.png'),
-    Image.asset('promo2.png'),
-  ],
-)
-```
-
-### C. `ActionGridSectionConfig`
-**What it does:** Renders a perfectly spaced grid of widgets (often buttons or icons).
-**Capabilities:** It internally uses a `GridView` strapped with `NeverScrollablePhysics()` and mapped perfectly into a shrink-wrapped box. You define the exact cross-axis count.
-```dart
-ActionGridSectionConfig(
-  crossAxisCount: 3, // 3 items per row
-  spacing: 16.0, // 16 pixels between every column and row
-  actions: [
-    IconButton(icon: Icon(Icons.send), onPressed: () {}),
-    IconButton(icon: Icon(Icons.request_page), onPressed: () {}),
-    IconButton(icon: Icon(Icons.history), onPressed: () {}),
-  ],
-)
-```
-
-### D. `ContentListSectionConfig`
-**What it does:** Renders a titled section containing a list of items (like "Recent Products" or "Activity Feed").
-**Capabilities:** Allows you to drastically change the UI orientation by simply flipping a boolean enum.
-- `ListLayoutType.vertical`: Renders items top-to-bottom.
-- `ListLayoutType.horizontal`: Renders a Netflix-style sideways scrolling rail of items. Constrained by the `horizontalHeight` parameter.
-```dart
-ContentListSectionConfig(
-  title: 'Trending Now',
-  layoutType: ListLayoutType.horizontal,
-  horizontalHeight: 220.0, // Strict height bounds for the sideways rail
-  itemSpacing: 12.0,
-  items: [
-    ProductCardWidget(),
-    ProductCardWidget(),
-  ],
-)
-```
-
-### E. `DividerSectionConfig`
-**What it does:** Adds a semantic divider or empty whitespace between sections.
-**Capabilities:** Can be a thick colored line or just empty transparent padding.
-```dart
-DividerSectionConfig(
-  height: 48.0,
-  thickness: 2.0, // Set to null for invisible whitespace
-  color: Colors.grey.shade200, 
-)
-```
-
-### F. `CustomSectionConfig` (The Escape Hatch)
-**What it does:** Ensures that developers are *never* stuck or restricted by the package's built-in limits.
-**Capabilities:** Takes a standard `(BuildContext context)` builder function, allowing you to inject literally any Flutter widget directly into the Sliver rendering pipeline.
-```dart
-CustomSectionConfig(
-  builder: (context) {
-    return Container(
-      color: Colors.red,
-      child: Center(child: Text('I am a totally custom widget!')),
+final registry = ComponentRegistry()
+  ..register('product_card', (json) {
+    return WidgetItemConfig(
+      id: json['id'] as String?,
+      widget: ProductCard(title: json['title'] as String? ?? 'Product'),
     );
-  }
-)
+  });
+
+final config = SduiConfig.fromJson(
+  payload,
+  componentRegistry: registry,
+  strictMode: false,
+  validationResult: validation,
+);
+
+MaterialApp(home: SduiScreen(config: config));
 ```
 
----
+Component builders return an `ItemConfig` (often `WidgetItemConfig`). Sections containing `items`, `actions`, or `banners` require a registry, even when the corresponding collection is absent.
 
-## 4. Theming and Customization 
+## Version-1 payload
 
-By default, the package assumes the visual identity of whatever `Theme.of(context)` it is running inside. However, you can strictly override padding and stylistic constraints globally utilizing the `SduiThemeDelegate`.
+The root object requires integer `version: 1` and a `sections` array. Root version mismatches are fatal in strict and lenient modes. Missing or malformed root structure is reported separately from a valid empty `sections` array. Hosts should keep their last known-good configuration or show a recovery UI if root parsing fails.
 
-When constructing `SduiScreen`, pass this delegate to manipulate the system universally:
+The built-in section types are:
+
+| `type` | Fields |
+| --- | --- |
+| `header` | `title`, optional `subtitle`, `id`, and `spacingBelow` |
+| `banner` | `banners`, optional `layoutType` (`standard` or `carousel`) and `autoPlay` |
+| `action_grid` | `actions`, optional positive `crossAxisCount` and nonnegative `spacing` |
+| `content_list` | `items`, optional `title`, `layoutType` (`vertical` or `horizontal`), `itemSpacing`, `horizontalHeight`, and pagination fields |
+| `divider` | optional `height`, `thickness`, and `colorValue` |
+
+Each item in those collections is an object whose `type` maps to a registered component builder. Numeric color values are Flutter ARGB integers. The following example uses the current wire format:
+
+```json
+{
+  "version": 1,
+  "sections": [
+    {"type": "header", "title": "Welcome"},
+    {
+      "type": "content_list",
+      "title": "Featured",
+      "layoutType": "horizontal",
+      "items": [
+        {"type": "product_card", "id": "p-1", "title": "Product"}
+      ]
+    }
+  ]
+}
+```
+
+## Strict parsing and resilient parsing
+
+Use `strictMode: true` for schema checks before shipping a layout. Structural errors throw `JsonValidationException` with a path where available. Unknown registered section and component types retain their dedicated `UnknownSectionException` and `UnknownComponentException` behavior. An explicitly configured component fallback is used for an unknown component in either mode.
+
+Lenient mode skips malformed individual sections and nested items where possible and continues in original order. Missing optional collections are treated as empty. Malformed non-null collections produce diagnostics and recover as empty collections. Invalid dimensions and enum values use documented defaults and produce diagnostics. Unknown sections are skipped; unknown components use the explicit fallback when supplied, otherwise they render a debug placeholder.
+
+For a malformed root, do not treat the recovered empty view as a successful replacement for known-good content. Version incompatibility is always fatal.
+
+## Diagnostics
+
+Pass one `ValidationResult` to each parse and inspect its `issues` after parsing:
 
 ```dart
-SduiScreen(
-  config: myConfig,
-  themeDelegate: SduiThemeDelegate(
-    screenPadding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0), // Outer edges of the screen
-    sectionSpacing: 32.0, // Default distance between EVERY section
-    cardRadius: 16.0, // Rounds corners of built-in components
-    cardElevation: 0.0, // Flattens dropshadows natively
-    headerStyle: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.indigo), 
-    subtitleStyle: const TextStyle(fontSize: 16, color: Colors.grey),
-    sectionTitleStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+final validation = ValidationResult();
+final config = SduiConfig.fromJson(
+  payload,
+  componentRegistry: registry,
+  validationResult: validation,
+);
+
+for (final issue in validation.issues) {
+  debugPrint(
+    '${issue.severity.name} ${issue.code} at ${issue.path}: '
+    'expected ${issue.expected}, got ${issue.actual}; ${issue.recovery}',
+  );
+}
+```
+
+`ValidationIssue` exposes severity, stable code, path, expected shape/range, actual kind, and recovery. `errors`, `warnings`, `hasErrors`, `hasWarnings`, `addError`, and `addWarning` remain available for existing callers. Diagnostics are associated with the result object passed to that parse; create a new result for each request if parse-local reporting is desired. Avoid logging raw payloads or user data.
+
+`debugMode` opts into engine debug logging and unknown-component placeholders. Provide `errorWidgetBuilder` to customize the screen's synchronous section-build fallback. These mechanisms do not catch arbitrary errors raised later by descendant widgets; configure Flutter's normal framework/platform error handlers in the host app.
+
+## Actions
+
+Actions are declarative data for the host to interpret. Supported types are `navigate`, `api_call`, `analytics_event`, and `composite`. The engine does not execute routes, HTTP calls, or analytics automatically.
+
+```json
+{
+  "type": "navigate",
+  "route": "/products/42",
+  "params": {"source": "featured"}
+}
+```
+
+Parse an action with `SduiAction.fromJson`. Malformed and unknown actions return `null` in lenient mode and generate diagnostics when a `ValidationResult` is supplied. Strict mode rejects malformed action types, routes, parameters, and composites. Invalid composites are rejected as a whole rather than partially executed; composite nesting is bounded.
+
+Implement `SduiActionHandler` in the host and pass it to `SduiScreen`. Components can retrieve it with `SduiActionHandlerProvider.of(context)`. The host decides which actions are allowed and how to execute them.
+
+## Custom sections and fallback components
+
+`customSectionBuilders` lets the host map additional section type strings to `SduiSectionConfig` objects:
+
+```dart
+final config = SduiConfig.fromJson(
+  payload,
+  componentRegistry: registry,
+  customSectionBuilders: {
+    'host_banner': (json, registry, {strictMode = false, validationResult}) {
+      return CustomSectionConfig(
+        id: json['id'] as String?,
+        builder: (context) => const HostBannerWidget(),
+      );
+    },
+  },
+);
+```
+
+For unknown component types, an explicit fallback can return an app-specific `ItemConfig`:
+
+```dart
+final registry = ComponentRegistry(
+  fallbackBuilder: (type, json) => WidgetItemConfig(
+    widget: Text('Unsupported component: $type'),
   ),
-)
+);
 ```
 
-### Granular Overrides
-If you want the entire screen to have `32.0` spacing, but exactly *one* header to be flush against a banner, you can use the `spacingBelow` property on any section. This securely overrides the theme locally:
+Use production-safe fallback UI; avoid exposing diagnostic payloads to end users.
 
-```dart
-HeaderSectionConfig(
-  title: 'Hello!',
-  spacingBelow: 0.0, // Nullifies the themeDelegate's 32.0 gap just for this element
-)
+## Layout safety and performance
+
+Grid counts are required to be positive; spacing and dimensions must be finite and nonnegative. Lenient parsing defaults invalid grid values, while strict parsing rejects them. Synchronous exceptions from an item builder in the built-in list/grid/banner widgets are isolated to that item. This does not isolate errors thrown later during descendant widget layout or paint.
+
+`SduiConfig.fromJsonAsync` yields asynchronously, then invokes the same synchronous parsing logic. It is not isolate parsing and does not guarantee that large inputs avoid main-thread work. There is no performance guarantee for a specific payload size or frame rate; profile your app with representative layouts.
+
+## Demo
+
+The example app loads a normal layout and includes a resilience tab that deliberately parses malformed content in lenient mode. The visible diagnostics panel shows invalid JSON paths while healthy sections and items remain rendered.
+
+```sh
+cd example
+flutter pub get
+flutter run
 ```
